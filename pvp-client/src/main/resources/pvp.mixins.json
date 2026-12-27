@@ -1,0 +1,1 @@
+{"required":true,"package":"pvp.mixin","compatibilityLevel":"JAVA_21","client":["HurtCamMixin"],"injectors":{"defaultRequire":1}}
