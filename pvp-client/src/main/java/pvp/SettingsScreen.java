@@ -5,7 +5,7 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 public class SettingsScreen extends Screen {
-    public SettingsScreen() { super(Text.literal("PvP Client")); }
+    public SettingsScreen() { super(Text.literal("Cinema Client")); }
 
     @Override
     protected void init() {

@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.EquipmentSlot;
@@ -23,6 +24,7 @@ public class PvpClient implements ClientModInitializer {
     private final ArrayDeque<Long> clicks = new ArrayDeque<>();
     private KeyBinding zoom;
     private Integer oldFov = null;
+    private boolean introShown = false;
 
     @Override
     public void onInitializeClient() {
@@ -32,6 +34,10 @@ public class PvpClient implements ClientModInitializer {
         zoom = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.pvpclient.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, KeyBinding.Category.MISC));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (!introShown && mc.getOverlay() == null && mc.currentScreen instanceof TitleScreen title) {
+                introShown = true;
+                mc.setScreen(new IntroScreen(title));
+            }
             while (menu.wasPressed()) mc.setScreen(new SettingsScreen());
             autoTotem(mc);
             zoom(mc);
