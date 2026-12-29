@@ -23,6 +23,7 @@ public class PvpClient implements ClientModInitializer {
     private boolean wasAttacking = false;
     private final ArrayDeque<Long> clicks = new ArrayDeque<>();
     private KeyBinding zoom;
+    private KeyBinding look;
     private Integer oldFov = null;
     private boolean introShown = false;
 
@@ -33,6 +34,8 @@ public class PvpClient implements ClientModInitializer {
             "key.pvpclient.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.MISC));
         zoom = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.pvpclient.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, KeyBinding.Category.MISC));
+        look = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.pvpclient.freelook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, KeyBinding.Category.MISC));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!introShown && mc.getOverlay() == null && mc.currentScreen instanceof TitleScreen title) {
                 introShown = true;
@@ -41,6 +44,7 @@ public class PvpClient implements ClientModInitializer {
             while (menu.wasPressed()) mc.setScreen(new SettingsScreen());
             autoTotem(mc);
             zoom(mc);
+            FreeLook.update(mc, look.isPressed());
         });
         HudElementRegistry.addLast(Identifier.of("pvpclient", "hud"), (ctx, tick) -> drawHud(ctx));
     }
