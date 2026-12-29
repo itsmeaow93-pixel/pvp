@@ -17,7 +17,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 public class IntroScreen extends Screen {
-    private static final int FRAMES = 384, FPS = 15, W = 352, H = 360;
+    private static final int FRAMES = 768, FPS = 30, W = 480, H = 490;
     private static final Identifier TEX = Identifier.of("cinemaclient", "intro_frame");
     private final Screen parent;
     private final ArrayBlockingQueue<NativeImage> queue = new ArrayBlockingQueue<>(30);
@@ -38,9 +38,16 @@ public class IntroScreen extends Screen {
         if (loader != null) return;
         loader = new Thread(() -> {
             for (int i = 1; i <= FRAMES && !closed; i++) {
-                String path = String.format(java.util.Locale.ROOT, "/assets/cinemaclient/textures/intro/frame_%04d.png", i);
+                String path = String.format(java.util.Locale.ROOT, "/assets/cinemaclient/textures/intro/frame_%04d.jpg", i);
                 try (InputStream in = IntroScreen.class.getResourceAsStream(path)) {
-                    NativeImage image = NativeImage.read(in);
+                    java.awt.image.BufferedImage jpg = javax.imageio.ImageIO.read(in);
+                    java.awt.image.Raster raster = jpg.getRaster();
+                    NativeImage image = new NativeImage(W, H, false);
+                    for (int y = 0; y < H; y++)
+                        for (int x = 0; x < W; x++) {
+                            int g = raster.getSample(x, y, 0);
+                            image.setColorArgb(x, y, 0xFF000000 | g << 16 | g << 8 | g);
+                        }
                     boolean added = false;
                     while (!closed && !added) added = queue.offer(image, 100, TimeUnit.MILLISECONDS);
                     if (!added) image.close();
@@ -62,7 +69,7 @@ public class IntroScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         if (start == 0) {
-            if (queue.size() < 15 && loader.isAlive()) return;
+            if (queue.size() < 20 && loader.isAlive()) return;
             start = System.currentTimeMillis();
             sound = PositionedSoundInstance.ui(SoundEvent.of(Identifier.of("cinemaclient", "intro")), 1.0f);
             client.getSoundManager().play(sound);

@@ -103,6 +103,12 @@ public class PvpClient implements ClientModInitializer {
         ctx.drawTextWithShadow(mc.textRenderer, "Totem: " + count(mc, Items.TOTEM_OF_UNDYING), 5, 16, 0xFFFFD700);
         ctx.drawTextWithShadow(mc.textRenderer, "Arrow: " + count(mc, Items.ARROW), 5, 27, 0xFFAAAAAA);
 
+        if (Config.coords) {
+            String pos = String.format("XYZ: %d %d %d  |  %s", mc.player.getBlockX(), mc.player.getBlockY(),
+                mc.player.getBlockZ(), mc.player.getHorizontalFacing().asString().toUpperCase(java.util.Locale.ROOT));
+            ctx.drawTextWithShadow(mc.textRenderer, pos, 5, ctx.getScaledWindowHeight() - 14, 0xFFFFFFFF);
+        }
+
         int y = 40;
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack s = mc.player.getEquippedStack(slot);
