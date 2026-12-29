@@ -1,0 +1,15 @@
+{
+ "required": true,
+ "package": "pvp.mixin",
+ "compatibilityLevel": "JAVA_21",
+ "client": [
+  "HurtCamMixin",
+  "FreeLookMouseMixin",
+  "FreeLookCameraMixin",
+  "CapeMixin",
+  "SplashMixin"
+ ],
+ "injectors": {
+  "defaultRequire": 1
+ }
+}
