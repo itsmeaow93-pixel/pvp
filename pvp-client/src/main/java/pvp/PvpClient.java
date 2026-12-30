@@ -24,6 +24,9 @@ public class PvpClient implements ClientModInitializer {
     private final ArrayDeque<Long> clicks = new ArrayDeque<>();
     private KeyBinding zoom;
     private KeyBinding look;
+    private KeyBinding freecam;
+    private net.minecraft.entity.LivingEntity target;
+    private long targetTime = 0;
     private Integer oldFov = null;
     private boolean introShown = false;
 
@@ -36,6 +39,8 @@ public class PvpClient implements ClientModInitializer {
             "key.pvpclient.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, KeyBinding.Category.MISC));
         look = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.pvpclient.freelook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, KeyBinding.Category.MISC));
+        freecam = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.pvpclient.freecam", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F6, KeyBinding.Category.MISC));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.getOverlay() == null && mc.currentScreen instanceof TitleScreen) {
                 CinemaMenu main = new CinemaMenu();
@@ -45,7 +50,10 @@ public class PvpClient implements ClientModInitializer {
             while (menu.wasPressed()) mc.setScreen(new SettingsScreen());
             autoTotem(mc);
             zoom(mc);
-            FreeLook.update(mc, look.isPressed());
+            while (freecam.wasPressed()) FreeCam.toggle(mc);
+            FreeCam.tick(mc);
+            if (!FreeCam.active) FreeLook.update(mc, Config.freeLook && look.isPressed());
+            else FreeLook.active = true;
         });
         HudElementRegistry.addLast(Identifier.of("pvpclient", "hud"), (ctx, tick) -> drawHud(ctx));
     }
@@ -100,32 +108,47 @@ public class PvpClient implements ClientModInitializer {
         wasAttacking = attacking;
         while (!clicks.isEmpty() && now - clicks.peekFirst() > 1000) clicks.pollFirst();
 
-        ctx.drawTextWithShadow(mc.textRenderer, "FPS: " + mc.getCurrentFps() + "  CPS: " + clicks.size(), 5, 5, 0xFFFFFFFF);
-        ctx.drawTextWithShadow(mc.textRenderer, "Totem: " + count(mc, Items.TOTEM_OF_UNDYING), 5, 16, 0xFFFFD700);
-        ctx.drawTextWithShadow(mc.textRenderer, "Arrow: " + count(mc, Items.ARROW), 5, 27, 0xFFAAAAAA);
+        int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
+        int x = Hud.x(0, sw), y = Hud.y(0, sh);
+        ctx.drawTextWithShadow(mc.textRenderer, "FPS: " + mc.getCurrentFps() + "  CPS: " + clicks.size(), x, y, 0xFFFFFFFF);
+        ctx.drawTextWithShadow(mc.textRenderer, "Totem: " + count(mc, Items.TOTEM_OF_UNDYING), x, y + 11, 0xFFFFD700);
+        ctx.drawTextWithShadow(mc.textRenderer, "Arrow: " + count(mc, Items.ARROW), x, y + 22, 0xFFAAAAAA);
+
+        x = Hud.x(1, sw); y = Hud.y(1, sh);
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemStack stack = mc.player.getEquippedStack(slot);
+            if (stack.isEmpty()) continue;
+            ctx.drawItem(stack, x, y);
+            ctx.drawStackOverlay(mc.textRenderer, stack, x, y);
+            y += 18;
+        }
+
+        x = Hud.x(2, sw); y = Hud.y(2, sh);
+        key(ctx, mc, "W", mc.options.forwardKey, x + 20, y, 19);
+        key(ctx, mc, "A", mc.options.leftKey, x, y + 20, 19);
+        key(ctx, mc, "S", mc.options.backKey, x + 20, y + 20, 19);
+        key(ctx, mc, "D", mc.options.rightKey, x + 40, y + 20, 19);
+        key(ctx, mc, "LMB", mc.options.attackKey, x, y + 40, 29);
+        key(ctx, mc, "RMB", mc.options.useKey, x + 30, y + 40, 29);
 
         if (Config.coords) {
             String pos = String.format("XYZ: %d %d %d  |  %s", mc.player.getBlockX(), mc.player.getBlockY(),
                 mc.player.getBlockZ(), mc.player.getHorizontalFacing().asString().toUpperCase(java.util.Locale.ROOT));
-            ctx.drawTextWithShadow(mc.textRenderer, pos, 5, ctx.getScaledWindowHeight() - 14, 0xFFFFFFFF);
+            ctx.drawTextWithShadow(mc.textRenderer, pos, Hud.x(3, sw), Hud.y(3, sh), 0xFFFFFFFF);
         }
 
-        int y = 40;
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            ItemStack s = mc.player.getEquippedStack(slot);
-            if (s.isEmpty()) continue;
-            ctx.drawItem(s, 5, y);
-            ctx.drawStackOverlay(mc.textRenderer, s, 5, y);
-            y += 18;
+        if (Config.target) {
+            x = Hud.x(4, sw); y = Hud.y(4, sh);
+            var entry = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+            ctx.drawTextWithShadow(mc.textRenderer, "Ping: " + (entry == null ? 0 : entry.getLatency()) + " ms", x, y, 0xFF9CFF9C);
+            if (mc.targetedEntity instanceof net.minecraft.entity.LivingEntity living) { target = living; targetTime = now; }
+            if (target != null && target.isAlive() && now - targetTime < 3000) {
+                float health = Math.max(0f, Math.min(1f, target.getHealth() / target.getMaxHealth()));
+                ctx.drawTextWithShadow(mc.textRenderer, target.getName().getString() + "  " + (int) Math.ceil(target.getHealth()) + " HP", x, y + 12, 0xFFFFFFFF);
+                ctx.fill(x, y + 23, x + 100, y + 27, 0x99000000);
+                ctx.fill(x, y + 23, x + (int) (100 * health), y + 27, 0xFFFF4444);
+            }
         }
-
-        int x = ctx.getScaledWindowWidth() - 65;
-        key(ctx, mc, "W", mc.options.forwardKey, x + 20, 5, 19);
-        key(ctx, mc, "A", mc.options.leftKey, x, 25, 19);
-        key(ctx, mc, "S", mc.options.backKey, x + 20, 25, 19);
-        key(ctx, mc, "D", mc.options.rightKey, x + 40, 25, 19);
-        key(ctx, mc, "LMB", mc.options.attackKey, x, 45, 29);
-        key(ctx, mc, "RMB", mc.options.useKey, x + 30, 45, 29);
 
         if (mc.player.isUsingItem() && mc.player.getActiveItem().isOf(Items.BOW)) {
             int pull = (int) (BowItem.getPullProgress(mc.player.getItemUseTime()) * 100);

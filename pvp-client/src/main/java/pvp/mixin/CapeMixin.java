@@ -17,7 +17,7 @@ public class CapeMixin {
     @Inject(method = "getSkin", at = @At("RETURN"), cancellable = true)
     private void cape(CallbackInfoReturnable<SkinTextures> cir) {
         if ((Object) this != MinecraftClient.getInstance().player || Config.cape == 0) return;
-        int frame = (int) (System.currentTimeMillis() / 100 % 16);
+        int frame = (int) (System.currentTimeMillis() / 33 % 60);
         AssetInfo.TextureAssetInfo cape = new AssetInfo.TextureAssetInfo(Identifier.of("cinemaclient", "cape/" + (Config.cape - 1) + "/" + frame));
         cir.setReturnValue(cir.getReturnValue().withOverride(SkinTextures.SkinOverride.create(
             Optional.empty(), Optional.of(cape), Optional.empty(), Optional.empty())));

@@ -22,41 +22,27 @@ public class CinemaMenu extends Screen {
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        long now = System.currentTimeMillis();
-        ctx.fillGradient(0, 0, width, height, 0xFF050507, 0xFF1D1407);
-        for (int i = 0; i < 70; i++) {
-            int x = (i * 97 + 31) % Math.max(1, width);
-            int y = height - (int) ((now / (20 + i % 7 * 6) + i * 53L) % Math.max(1, height));
-            ctx.fill(x, y, x + 1 + i % 2, y + 1 + i % 2, 0x88FFC850);
-        }
-        int shift = (int) (now / 40 % 24);
-        ctx.fill(0, 0, width, 14, 0xFF000000);
-        ctx.fill(0, height - 14, width, height, 0xFF000000);
-        for (int x = -24; x < width + 24; x += 24) {
-            ctx.fill(x + shift, 3, x + shift + 12, 11, 0xFFD8B25A);
-            ctx.fill(x - shift, height - 11, x - shift + 12, height - 3, 0xFFD8B25A);
-        }
+        Backdrop.draw(ctx, width, height);
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        int top = height / 2 - 55;
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, TITLE, width / 2 - 100, top - 45, 0, 0, 200, 40, 400, 80, 400, 80);
+        int left = Math.max(20, width / 10), top = height / 2 - 40;
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, TITLE, left - 20, top - 52, 0, 0, 200, 40, 400, 80, 400, 80);
         selected = -1;
         for (int i = 0; i < ITEMS.length; i++) {
-            int x = width / 2 - 90, y = top + i * 24;
-            boolean over = mouseX >= x && mouseX < x + 180 && mouseY >= y && mouseY < y + 20;
+            int y = top + i * 22;
+            boolean over = mouseX >= left && mouseX < left + 160 && mouseY >= y && mouseY < y + 20;
             if (over) selected = i;
-            hover[i] += ((over ? 1f : 0f) - hover[i]) * Math.min(1f, delta * 0.4f);
-            int grow = (int) (hover[i] * 10);
-            ctx.fill(x - grow, y, x + 180 + grow, y + 20, over ? 0xCC3A2A08 : 0x99000000);
-            ctx.fill(x - grow, y, x - grow + 3, y + 20, 0xFFFFC440);
-            ctx.fill(x + 177 + grow, y, x + 180 + grow, y + 20, 0xFFFFC440);
-            ctx.drawCenteredTextWithShadow(textRenderer, ITEMS[i], width / 2, y + 6, over ? 0xFFFFD766 : 0xFFFFFFFF);
+            hover[i] += ((over ? 1f : 0f) - hover[i]) * Math.min(1f, delta * 0.35f);
+            int slide = (int) (hover[i] * 10);
+            ctx.fill(left, y + 3, left + 2, y + 15, over ? 0xFFFFC440 : 0x55FFFFFF);
+            ctx.drawTextWithShadow(textRenderer, ITEMS[i].toUpperCase(java.util.Locale.ROOT), left + 9 + slide, y + 5, over ? 0xFFFFD766 : 0xFFDDDDDD);
+            ctx.fill(left + 9 + slide, y + 17, left + 9 + slide + (int) (hover[i] * 90), y + 18, 0xFFFFC440);
         }
-        ctx.drawTextWithShadow(textRenderer, "Powered by _9090_", width - textRenderer.getWidth("Powered by _9090_") - 5,
-            height - 26, 0xFFD8B25A);
+        ctx.drawTextWithShadow(textRenderer, "Powered by _9090_", width - textRenderer.getWidth("Powered by _9090_") - 6,
+            height - 30, 0xFFB8892E);
     }
 
     @Override
