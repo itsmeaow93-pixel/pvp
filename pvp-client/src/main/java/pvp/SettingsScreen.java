@@ -39,21 +39,25 @@ public class SettingsScreen extends Screen {
             Config.save();
             b.setMessage(Text.literal("Crosshair Color: " + COLORS[Config.crossColor]));
         });
+        button(10, label("FPS Boost", Config.boost), b -> {
+            FpsBoost.toggle(client);
+            b.setMessage(label("FPS Boost", Config.boost));
+        });
     }
 
     private void button(int row, Text text, ButtonWidget.PressAction action) {
         addDrawableChild(ButtonWidget.builder(text, action)
-            .dimensions(width / 2 - 100, height / 2 - 100 + row * 21, 200, 20).build());
+            .dimensions(width / 2 - 152 + (row / 6) * 154, height / 2 - 75 + (row % 6) * 23, 150, 20).build());
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, height / 2 - 112, 0xFFFFD700);
+        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, height / 2 - 92, 0xFFFFD700);
         if (Config.cape == 0) return;
         int frame = (int) (System.currentTimeMillis() / 33 % 60);
         Identifier cape = Identifier.of("cinemaclient", "textures/cape/" + (Config.cape - 1) + "/" + frame + ".png");
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, cape, width / 2 + 115, height / 2 - 48, 8, 8, 60, 96, 80, 128, 512, 256);
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, cape, width / 2 - 15, height / 2 + 66, 8, 8, 30, 48, 80, 128, 512, 256);
     }
 
     private static Text capeLabel() { return Text.literal("Cape: " + CAPES[Config.cape]); }

@@ -6,8 +6,9 @@ import java.nio.file.*;
 import java.util.Properties;
 
 public class Config {
-    public static boolean autoTotem = false, hud = true, noHurtCam = false, coords = true, freeLook = true, target = true;
+    public static boolean autoTotem = false, hud = true, noHurtCam = false, coords = true, boost = false, freeLook = true, target = true;
     public static final double[][] pos = {{-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}};
+    public static String backup = "";
     public static int cape = 1, cross = 1, crossColor = 0;
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("pvpclient.properties");
 
@@ -32,6 +33,8 @@ public class Config {
                 cross = Math.floorMod(Integer.parseInt(p.getProperty("cross", "1")), 5);
                 crossColor = Math.floorMod(Integer.parseInt(p.getProperty("crossColor", "0")), 5);
             } catch (NumberFormatException e) { cross = 1; crossColor = 0; }
+            boost = Boolean.parseBoolean(p.getProperty("boost", "false"));
+            backup = p.getProperty("backup", "");
         } catch (IOException e) { e.printStackTrace(); }
     }
 
@@ -48,6 +51,8 @@ public class Config {
             for (int j = 0; j < 2; j++) p.setProperty("pos." + i + "." + j, "" + pos[i][j]);
         p.setProperty("cross", "" + cross);
         p.setProperty("crossColor", "" + crossColor);
+        p.setProperty("boost", "" + boost);
+        p.setProperty("backup", backup);
         try (Writer w = Files.newBufferedWriter(FILE)) { p.store(w, null); }
         catch (IOException e) { e.printStackTrace(); }
     }

@@ -19,7 +19,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayDeque;
 
 public class PvpClient implements ClientModInitializer {
-    private boolean hadTotem = false;
     private boolean wasAttacking = false;
     private final ArrayDeque<Long> clicks = new ArrayDeque<>();
     private KeyBinding zoom;
@@ -71,20 +70,23 @@ public class PvpClient implements ClientModInitializer {
         }
     }
 
+    private int totemDelay = 0;
+
     private void autoTotem(MinecraftClient mc) {
-        if (mc.player == null || mc.interactionManager == null) { hadTotem = false; return; }
-        ItemStack off = mc.player.getOffHandStack();
-        if (Config.autoTotem && hadTotem && off.isEmpty() && mc.currentScreen == null) {
-            for (int i = 0; i < 36; i++) {
-                if (mc.player.getInventory().getStack(i).isOf(Items.TOTEM_OF_UNDYING)) {
-                    int slot = i < 9 ? i + 36 : i;
-                    mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId,
-                        slot, 40, SlotActionType.SWAP, mc.player);
-                    break;
-                }
+        if (totemDelay > 0) totemDelay--;
+        if (!Config.autoTotem || totemDelay > 0 || mc.player == null || mc.interactionManager == null || !mc.player.isAlive()) return;
+        // هم در بازی و هم وقتی اینونتوری باز است
+        if (mc.player.currentScreenHandler != mc.player.playerScreenHandler) return;
+        if (!mc.player.getOffHandStack().isEmpty()) return;
+        for (int i = 0; i < 36; i++) {
+            if (mc.player.getInventory().getStack(i).isOf(Items.TOTEM_OF_UNDYING)) {
+                int slot = i < 9 ? i + 36 : i;
+                mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId,
+                    slot, 40, SlotActionType.SWAP, mc.player);
+                totemDelay = 3;
+                return;
             }
         }
-        hadTotem = mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING);
     }
 
     private int count(MinecraftClient mc, net.minecraft.item.Item item) {
