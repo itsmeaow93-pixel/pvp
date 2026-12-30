@@ -37,9 +37,10 @@ public class PvpClient implements ClientModInitializer {
         look = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.pvpclient.freelook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, KeyBinding.Category.MISC));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (!introShown && mc.getOverlay() == null && mc.currentScreen instanceof TitleScreen title) {
+            if (mc.getOverlay() == null && mc.currentScreen instanceof TitleScreen) {
+                CinemaMenu main = new CinemaMenu();
+                mc.setScreen(introShown ? main : new IntroScreen(main));
                 introShown = true;
-                mc.setScreen(new IntroScreen(title));
             }
             while (menu.wasPressed()) mc.setScreen(new SettingsScreen());
             autoTotem(mc);

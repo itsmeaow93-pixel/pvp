@@ -17,10 +17,10 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 public class IntroScreen extends Screen {
-    private static final int FRAMES = 768, FPS = 30, W = 480, H = 490;
+    private static final int FRAMES = 768, FPS = 30, W = 360, H = 368;
     private static final Identifier TEX = Identifier.of("cinemaclient", "intro_frame");
     private final Screen parent;
-    private final ArrayBlockingQueue<NativeImage> queue = new ArrayBlockingQueue<>(30);
+    private final ArrayBlockingQueue<NativeImage> queue = new ArrayBlockingQueue<>(90);
     private Thread loader;
     private NativeImageBackedTexture texture;
     private SoundInstance sound;
@@ -36,6 +36,7 @@ public class IntroScreen extends Screen {
     @Override
     protected void init() {
         if (loader != null) return;
+        javax.imageio.ImageIO.setUseCache(false);
         loader = new Thread(() -> {
             for (int i = 1; i <= FRAMES && !closed; i++) {
                 String path = String.format(java.util.Locale.ROOT, "/assets/cinemaclient/textures/intro/frame_%04d.jpg", i);
@@ -69,7 +70,7 @@ public class IntroScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         if (start == 0) {
-            if (queue.size() < 20 && loader.isAlive()) return;
+            if (queue.size() < 60 && loader.isAlive()) return;
             start = System.currentTimeMillis();
             sound = PositionedSoundInstance.ui(SoundEvent.of(Identifier.of("cinemaclient", "intro")), 1.0f);
             client.getSoundManager().play(sound);
