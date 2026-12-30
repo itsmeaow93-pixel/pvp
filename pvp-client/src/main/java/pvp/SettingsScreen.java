@@ -12,6 +12,9 @@ public class SettingsScreen extends Screen {
 
     public SettingsScreen() { super(Text.literal("Cinema Client")); }
 
+    private static final String[] CROSSES = {"Vanilla", "Cross", "Dot", "Box", "T"};
+    private static final String[] COLORS = {"White", "Green", "Cyan", "Yellow", "Pink"};
+
     @Override
     protected void init() {
         toggle(0, "AutoTotem", () -> Config.autoTotem, () -> Config.autoTotem = !Config.autoTotem);
@@ -19,24 +22,34 @@ public class SettingsScreen extends Screen {
         toggle(2, "No Hurt Cam", () -> Config.noHurtCam, () -> Config.noHurtCam = !Config.noHurtCam);
         toggle(3, "Coordinates", () -> Config.coords, () -> Config.coords = !Config.coords);
         toggle(4, "Free Look (Alt)", () -> Config.freeLook, () -> Config.freeLook = !Config.freeLook);
-        toggle(5, "Ping & Target", () -> Config.target, () -> Config.target = !Config.target);
+        toggle(5, "Ping & Health", () -> Config.target, () -> Config.target = !Config.target);
         button(6, capeLabel(), b -> {
             Config.cape = (Config.cape + 1) % CAPES.length;
             Config.save();
             b.setMessage(capeLabel());
         });
         button(7, Text.literal("Edit HUD"), b -> client.setScreen(new HudEditorScreen()));
+        button(8, Text.literal("Crosshair: " + CROSSES[Config.cross]), b -> {
+            Config.cross = (Config.cross + 1) % CROSSES.length;
+            Config.save();
+            b.setMessage(Text.literal("Crosshair: " + CROSSES[Config.cross]));
+        });
+        button(9, Text.literal("Crosshair Color: " + COLORS[Config.crossColor]), b -> {
+            Config.crossColor = (Config.crossColor + 1) % COLORS.length;
+            Config.save();
+            b.setMessage(Text.literal("Crosshair Color: " + COLORS[Config.crossColor]));
+        });
     }
 
     private void button(int row, Text text, ButtonWidget.PressAction action) {
         addDrawableChild(ButtonWidget.builder(text, action)
-            .dimensions(width / 2 - 100, height / 2 - 92 + row * 23, 200, 20).build());
+            .dimensions(width / 2 - 100, height / 2 - 100 + row * 21, 200, 20).build());
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, height / 2 - 108, 0xFFFFD700);
+        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, height / 2 - 112, 0xFFFFD700);
         if (Config.cape == 0) return;
         int frame = (int) (System.currentTimeMillis() / 33 % 60);
         Identifier cape = Identifier.of("cinemaclient", "textures/cape/" + (Config.cape - 1) + "/" + frame + ".png");

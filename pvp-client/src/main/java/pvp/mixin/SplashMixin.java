@@ -31,47 +31,13 @@ public class SplashMixin {
             load("digits");
         }
         int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
-        long now = System.currentTimeMillis();
         float progress = Math.max(0f, Math.min(1f, reload.getProgress()));
-        ctx.fillGradient(0, 0, w, h, 0xFF050507, 0xFF1A1206);
-
-        // ذرات طلایی که بالا می‌روند
-        for (int i = 0; i < 60; i++) {
-            int x = (i * 97 + 31) % Math.max(1, w);
-            int y = h - (int) ((now / (20 + i % 7 * 6) + i * 53L) % Math.max(1, h));
-            ctx.fill(x, y, x + 1 + i % 2, y + 1 + i % 2, 0x88FFC850);
-        }
-
-        // نوار فیلم متحرک در بالا و پایین
-        int shift = (int) (now / 30 % 24);
-        ctx.fill(0, 0, w, 18, 0xFF000000);
-        ctx.fill(0, h - 18, w, h, 0xFF000000);
-        for (int x = -24; x < w + 24; x += 24) {
-            ctx.fill(x + shift, 4, x + shift + 12, 14, 0xFFD8B25A);
-            ctx.fill(x - shift, h - 14, x - shift + 12, h - 4, 0xFFD8B25A);
-        }
-
-        // عنوان با درخشش تپنده
-        int glow = (int) (30 + 25 * Math.sin(now / 300.0));
-        for (int r = 4; r > 0; r--)
-            ctx.fill(w / 2 - 100 - r * 8, h / 2 - 34 - r * 4, w / 2 + 100 + r * 8, h / 2 + 14 + r * 4, (glow / 5) << 24 | 0xFFB830);
+        ctx.fill(0, 0, w, h, 0xFF000000);
         draw(ctx, "title", w / 2 - 100, h / 2 - 30, 0, 200, 40, 400, 400, 80);
-
-        // نوار لودینگ و درصد
-        int left = w / 2 - 100, bar = h / 2 + 30, end = left + (int) (200 * progress);
-        ctx.fill(left - 1, bar - 1, left + 201, bar + 5, 0xFF5A4820);
-        ctx.fill(left, bar, left + 200, bar + 4, 0xFF111111);
-        ctx.fill(left, bar, end, bar + 4, 0xFFFFC440);
-        ctx.fill(Math.max(left, end - 6), bar, end, bar + 4, 0xFFFFFFFF);
-
-        String percent = (int) (progress * 100) + "%";
-        int x = w / 2 - percent.length() * 4;
-        for (char c : percent.toCharArray()) {
-            int index = c == '%' ? 10 : c - '0';
-            draw(ctx, "digits", x, bar + 12, index * 24, 8, 12, 24, 264, 36);
-            x += 8;
-        }
-        draw(ctx, "powered", w - 135, h - 42, 0, 130, 20, 260, 260, 40);
+        int left = w / 2 - 70, bar = h / 2 + 24;
+        ctx.fill(left, bar, left + 140, bar + 1, 0xFF333333);
+        ctx.fill(left, bar, left + (int) (140 * progress), bar + 1, 0xFFFFFFFF);
+        draw(ctx, "powered", w - 135, h - 24, 0, 130, 20, 260, 260, 40);
     }
 
     @Unique

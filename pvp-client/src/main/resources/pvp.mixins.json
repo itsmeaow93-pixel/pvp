@@ -10,7 +10,9 @@
   "SplashMixin",
   "ScreenBackgroundMixin",
   "FreeCamCameraMixin",
-  "FreeCamInputMixin"
+  "FreeCamInputMixin",
+  "CameraAccessor",
+  "CrosshairMixin"
  ],
  "injectors": {
   "defaultRequire": 1

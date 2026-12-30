@@ -8,7 +8,7 @@ import java.util.Properties;
 public class Config {
     public static boolean autoTotem = false, hud = true, noHurtCam = false, coords = true, freeLook = true, target = true;
     public static final double[][] pos = {{-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}};
-    public static int cape = 1;
+    public static int cape = 1, cross = 1, crossColor = 0;
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("pvpclient.properties");
 
     public static void load() {
@@ -28,6 +28,10 @@ public class Config {
                 for (int j = 0; j < 2; j++)
                     try { pos[i][j] = Double.parseDouble(p.getProperty("pos." + i + "." + j, "-1")); }
                     catch (NumberFormatException e) { pos[i][j] = -1; }
+            try {
+                cross = Math.floorMod(Integer.parseInt(p.getProperty("cross", "1")), 5);
+                crossColor = Math.floorMod(Integer.parseInt(p.getProperty("crossColor", "0")), 5);
+            } catch (NumberFormatException e) { cross = 1; crossColor = 0; }
         } catch (IOException e) { e.printStackTrace(); }
     }
 
@@ -42,6 +46,8 @@ public class Config {
         p.setProperty("target", "" + target);
         for (int i = 0; i < pos.length; i++)
             for (int j = 0; j < 2; j++) p.setProperty("pos." + i + "." + j, "" + pos[i][j]);
+        p.setProperty("cross", "" + cross);
+        p.setProperty("crossColor", "" + crossColor);
         try (Writer w = Files.newBufferedWriter(FILE)) { p.store(w, null); }
         catch (IOException e) { e.printStackTrace(); }
     }

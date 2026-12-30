@@ -25,8 +25,7 @@ public class PvpClient implements ClientModInitializer {
     private KeyBinding zoom;
     private KeyBinding look;
     private KeyBinding freecam;
-    private net.minecraft.entity.LivingEntity target;
-    private long targetTime = 0;
+    private boolean wasDead = false;
     private Integer oldFov = null;
     private boolean introShown = false;
 
@@ -49,6 +48,10 @@ public class PvpClient implements ClientModInitializer {
             }
             while (menu.wasPressed()) mc.setScreen(new SettingsScreen());
             autoTotem(mc);
+            boolean dead = mc.player != null && mc.player.isDead();
+            if (dead && !wasDead) mc.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.ui(
+                net.minecraft.sound.SoundEvent.of(Identifier.of("cinemaclient", "death")), 1.0f, 1.0f));
+            wasDead = dead;
             zoom(mc);
             while (freecam.wasPressed()) FreeCam.toggle(mc);
             FreeCam.tick(mc);
@@ -98,6 +101,31 @@ public class PvpClient implements ClientModInitializer {
         ctx.drawCenteredTextWithShadow(mc.textRenderer, name, x + w / 2, y + 5, 0xFFFFFFFF);
     }
 
+    /** جان بالای سر؛ فقط برای کسانی که مستقیم دیده می‌شوند. */
+    private void healthTags(DrawContext ctx, MinecraftClient mc) {
+        var camera = mc.gameRenderer.getCamera();
+        var eye = ((pvp.mixin.CameraAccessor) camera).cinemaPos();
+        float tickDelta = mc.getRenderTickCounter().getTickProgress(true);
+        double yaw = Math.toRadians(camera.getYaw()), pitch = Math.toRadians(camera.getPitch());
+        double fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
+        double rx = -Math.cos(yaw), rz = -Math.sin(yaw);
+        double ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        double fov = mc.options.getFov().getValue() * (mc.player.isSprinting() ? 1.15 : 1.0);
+        double focal = ctx.getScaledWindowHeight() / 2.0 / Math.tan(Math.toRadians(fov) / 2);
+        for (var entity : mc.world.getEntities()) {
+            if (!(entity instanceof net.minecraft.entity.LivingEntity living) || entity == mc.player) continue;
+            if (!living.isAlive() || living.isInvisible() || mc.player.squaredDistanceTo(living) > 576 || !mc.player.canSee(living)) continue;
+            var p = living.getLerpedPos(tickDelta);
+            double dx = p.x - eye.x, dy = p.y + living.getHeight() + 0.75 - eye.y, dz = p.z - eye.z;
+            double depth = dx * fx + dy * fy + dz * fz;
+            if (depth < 0.1) continue;
+            int sx = (int) (ctx.getScaledWindowWidth() / 2.0 + (dx * rx + dz * rz) * focal / depth);
+            int sy = (int) (ctx.getScaledWindowHeight() / 2.0 - (dx * ux + dy * uy + dz * uz) * focal / depth);
+            ctx.drawCenteredTextWithShadow(mc.textRenderer, "\u2764 " + (int) Math.ceil(living.getHealth())
+                + " / " + (int) Math.ceil(living.getMaxHealth()), sx, sy - 9, 0xFFFF5555);
+        }
+    }
+
     private void drawHud(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!Config.hud || mc.player == null || mc.options.hudHidden) return;
@@ -141,14 +169,8 @@ public class PvpClient implements ClientModInitializer {
             x = Hud.x(4, sw); y = Hud.y(4, sh);
             var entry = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
             ctx.drawTextWithShadow(mc.textRenderer, "Ping: " + (entry == null ? 0 : entry.getLatency()) + " ms", x, y, 0xFF9CFF9C);
-            if (mc.targetedEntity instanceof net.minecraft.entity.LivingEntity living) { target = living; targetTime = now; }
-            if (target != null && target.isAlive() && now - targetTime < 3000) {
-                float health = Math.max(0f, Math.min(1f, target.getHealth() / target.getMaxHealth()));
-                ctx.drawTextWithShadow(mc.textRenderer, target.getName().getString() + "  " + (int) Math.ceil(target.getHealth()) + " HP", x, y + 12, 0xFFFFFFFF);
-                ctx.fill(x, y + 23, x + 100, y + 27, 0x99000000);
-                ctx.fill(x, y + 23, x + (int) (100 * health), y + 27, 0xFFFF4444);
-            }
         }
+        if (Config.target) healthTags(ctx, mc);
 
         if (mc.player.isUsingItem() && mc.player.getActiveItem().isOf(Items.BOW)) {
             int pull = (int) (BowItem.getPullProgress(mc.player.getItemUseTime()) * 100);

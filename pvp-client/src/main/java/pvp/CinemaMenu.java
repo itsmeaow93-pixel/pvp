@@ -28,21 +28,20 @@ public class CinemaMenu extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        int left = Math.max(20, width / 10), top = height / 2 - 40;
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, TITLE, left - 20, top - 52, 0, 0, 200, 40, 400, 80, 400, 80);
+        int left = Math.max(16, width / 14), top = height - 34 - ITEMS.length * 20;
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, TITLE, left - 24, top - 42, 0, 0, 180, 36, 400, 80, 400, 80);
         selected = -1;
         for (int i = 0; i < ITEMS.length; i++) {
-            int y = top + i * 22;
-            boolean over = mouseX >= left && mouseX < left + 160 && mouseY >= y && mouseY < y + 20;
+            int y = top + i * 20;
+            boolean over = mouseX >= left && mouseX < left + 140 && mouseY >= y && mouseY < y + 20;
             if (over) selected = i;
             hover[i] += ((over ? 1f : 0f) - hover[i]) * Math.min(1f, delta * 0.35f);
-            int slide = (int) (hover[i] * 10);
-            ctx.fill(left, y + 3, left + 2, y + 15, over ? 0xFFFFC440 : 0x55FFFFFF);
-            ctx.drawTextWithShadow(textRenderer, ITEMS[i].toUpperCase(java.util.Locale.ROOT), left + 9 + slide, y + 5, over ? 0xFFFFD766 : 0xFFDDDDDD);
-            ctx.fill(left + 9 + slide, y + 17, left + 9 + slide + (int) (hover[i] * 90), y + 18, 0xFFFFC440);
+            int x = left + (int) (hover[i] * 8);
+            ctx.drawTextWithShadow(textRenderer, ITEMS[i], x, y + 6, over ? 0xFFFFFFFF : 0xFF9A9A9A);
+            ctx.fill(x, y + 17, x + (int) (hover[i] * textRenderer.getWidth(ITEMS[i])), y + 18, 0xFFFFFFFF);
         }
-        ctx.drawTextWithShadow(textRenderer, "Powered by _9090_", width - textRenderer.getWidth("Powered by _9090_") - 6,
-            height - 30, 0xFFB8892E);
+        ctx.drawTextWithShadow(textRenderer, "Powered by _9090_", width - textRenderer.getWidth("Powered by _9090_") - 8,
+            height - 16, 0xFF777777);
     }
 
     @Override
